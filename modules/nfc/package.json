@@ -1,0 +1,8 @@
+{
+  "name": "gsv-nfc",
+  "version": "1.0.0",
+  "description": "GSV native NFC module using CoreNFC (iOS) and NfcAdapter (Android)",
+  "main": "index.ts",
+  "types": "index.ts",
+  "license": "MIT"
+}

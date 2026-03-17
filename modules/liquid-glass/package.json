@@ -1,0 +1,8 @@
+{
+  "name": "gsv-liquid-glass",
+  "version": "1.0.0",
+  "description": "GSV native Liquid Glass view wrapping iOS 26 UIGlassEffect",
+  "main": "index.ts",
+  "types": "index.ts",
+  "license": "MIT"
+}
