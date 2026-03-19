@@ -5,6 +5,7 @@
 
 import React from 'react';
 import {
+  Linking,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -13,6 +14,7 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useAuth } from '@/lib/auth';
 import Svg, { Path } from 'react-native-svg';
 
 import { GSV } from '@/constants/Colors';
@@ -30,14 +32,7 @@ const LOGOUT_PATH =
   'M200-120q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h280v80H200v560h280v80H200Zm440-160-55-58 102-102H360v-80h327L585-622l55-58 200 200-200 200Z';
 
 // Placeholder user data
-const USER = {
-  name: 'Anders Nielsen',
-  title: 'Byggeleder',
-  company: 'Nielsen Byg A/S',
-  email: 'anders.nielsen@nielsenbyg.dk',
-  phone: '+45 20 12 34 56',
-  customerNo: 'K-000142',
-};
+// (replaced by real data from auth context)
 
 type ContactRowProps = {
   icon: string;
@@ -110,6 +105,7 @@ const contactStyles = StyleSheet.create({
 export default function ProfileScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { signOut, profile } = useAuth();
 
   return (
     <View style={styles.screen}>
@@ -118,16 +114,31 @@ export default function ProfileScreen() {
 
       {/* Top bar */}
       <View style={styles.topBar}>
-        <Text style={styles.screenTitle}>Min profil</Text>
+        <Text style={styles.screenTitle}>Din profil</Text>
         <Pressable
           onPress={() => router.back()}
           hitSlop={12}
           style={({ pressed }) => [styles.closeButton, pressed && styles.closeButtonPressed]}
         >
           <Svg width={28} height={28} viewBox="0 -960 960 960">
-            <Path d={CLOSE_PATH} fill={GSV.darkJungleGreen} />
+            <Path d={CLOSE_PATH} fill={GSV.white} />
           </Svg>
         </Pressable>
+      </View>
+
+      {/* Green profile header – matches Flutter's green700 header */}
+      <View style={styles.profileCard}>
+        <Text style={styles.profileCompany}>{profile?.company.name ?? '—'}</Text>
+        <View style={styles.profileRow}>
+          <Text style={styles.profileRowLabel}>Kundenr.:</Text>
+          <Text style={styles.profileRowValue}>
+            {profile?.company.navision_account_no ?? '—'}
+          </Text>
+        </View>
+        <View style={styles.profileRow}>
+          <Text style={styles.profileRowLabel}>Navn:</Text>
+          <Text style={styles.profileRowValue}>{profile?.name ?? '—'}</Text>
+        </View>
       </View>
 
       <ScrollView
@@ -137,37 +148,60 @@ export default function ProfileScreen() {
         ]}
         showsVerticalScrollIndicator={false}
       >
-        {/* Profile info card */}
-        <View style={styles.profileCard}>
-          <View style={styles.avatarCircle}>
-            <Svg width={52} height={52} viewBox="0 -960 960 960">
-              <Path d={PERSON_PATH} fill={GSV.white} />
-            </Svg>
-          </View>
-          <View style={styles.profileInfo}>
-            <Text style={styles.profileName}>{USER.name}</Text>
-            <Text style={styles.profileRole}>{USER.title}</Text>
-            <Text style={styles.profileCompany}>{USER.company}</Text>
-          </View>
-        </View>
+        {/* GSV personal contact (KAM) */}
+        {profile?.company.responsible && (
+          <>
+            <View style={styles.sectionHeader}>
+              <Text style={styles.sectionTitle}>GSV personlig kontakt</Text>
+            </View>
+            <ContactRow
+              icon="person"
+              label="Navn"
+              value={profile.company.responsible.name}
+            />
+            {profile.company.responsible.phone ? (
+              <ContactRow
+                icon="phone"
+                label="Telefon"
+                value={profile.company.responsible.phone}
+                onPress={() =>
+                  Linking.openURL(`tel:${profile.company.responsible!.phone}`)
+                }
+              />
+            ) : null}
+            {profile.company.responsible.email ? (
+              <ContactRow
+                icon="mail"
+                label="E-mail"
+                value={profile.company.responsible.email}
+                onPress={() =>
+                  Linking.openURL(`mailto:${profile.company.responsible!.email}`)
+                }
+              />
+            ) : null}
+          </>
+        )}
 
-        {/* Customer number */}
+        {/* User contact info */}
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Kontoinformation</Text>
+          <Text style={styles.sectionTitle}>Kontakt GSV</Text>
         </View>
-        <View style={styles.infoCard}>
-          <View style={styles.infoRow}>
-            <Text style={styles.infoLabel}>Kundenummer</Text>
-            <Text style={styles.infoValue}>{USER.customerNo}</Text>
-          </View>
-        </View>
-
-        {/* Contact rows */}
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Kontakt</Text>
-        </View>
-        <ContactRow icon="mail" label="E-mail" value={USER.email} />
-        <ContactRow icon="phone" label="Telefon" value={USER.phone} />
+        {profile?.email ? (
+          <ContactRow
+            icon="mail"
+            label="E-mail"
+            value={profile.email}
+            onPress={() => Linking.openURL(`mailto:${profile.email}`)}
+          />
+        ) : null}
+        {profile?.phone ? (
+          <ContactRow
+            icon="phone"
+            label="Telefon"
+            value={profile.phone}
+            onPress={() => Linking.openURL(`tel:${profile.phone}`)}
+          />
+        ) : null}
       </ScrollView>
 
       {/* Logout bar */}
@@ -177,7 +211,7 @@ export default function ProfileScreen() {
             styles.logoutButton,
             pressed && styles.logoutButtonPressed,
           ]}
-          onPress={() => {/* TODO: handle logout */}}
+          onPress={signOut}
         >
           <Svg width={22} height={22} viewBox="0 -960 960 960">
             <Path d={LOGOUT_PATH} fill={GSV.white} />
@@ -206,13 +240,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 22,
-    paddingBottom: 16,
+    paddingVertical: 16,
+    backgroundColor: GSV.green700,
   },
   screenTitle: {
     flex: 1,
     fontSize: 22,
     fontWeight: '700',
-    color: GSV.darkJungleGreen,
+    color: GSV.white,
   },
   closeButton: {
     padding: 4,
@@ -224,39 +259,33 @@ const styles = StyleSheet.create({
     gap: 0,
   },
   profileCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: GSV.primaryGreen500,
-    paddingVertical: 24,
+    backgroundColor: GSV.green700,
+    paddingVertical: 22,
     paddingHorizontal: 22,
-    gap: 18,
+    paddingBottom: 30,
+    gap: 16,
     marginBottom: 8,
   },
-  avatarCircle: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    backgroundColor: GSV.green800,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  profileInfo: {
-    flex: 1,
-    gap: 2,
-  },
-  profileName: {
-    fontSize: 18,
+  profileCompany: {
+    fontSize: 16,
     fontWeight: '700',
     color: GSV.white,
   },
-  profileRole: {
+  profileRow: {
+    flexDirection: 'row',
+    gap: 8,
+    alignItems: 'center',
+  },
+  profileRowLabel: {
     fontSize: 14,
     color: GSV.greenShade,
-    marginTop: 2,
+    fontWeight: '500',
   },
-  profileCompany: {
-    fontSize: 13,
-    color: GSV.greenShade,
+  profileRowValue: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: GSV.white,
+    flex: 1,
   },
   sectionHeader: {
     paddingHorizontal: 22,

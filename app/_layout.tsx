@@ -1,14 +1,16 @@
 import FontAwesome from '@expo/vector-icons/FontAwesome';
 import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import { Redirect, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import 'react-native-reanimated';
-import { Platform, StyleSheet } from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 
 import { useColorScheme } from '@/components/useColorScheme';
 import { LiquidGlassView, isLiquidGlassSupported } from '@/lib/liquidGlass';
+import { AuthProvider, useAuth } from '@/lib/auth';
+import { GSV } from '@/constants/Colors';
 
 export {
   ErrorBoundary,
@@ -46,15 +48,34 @@ export default function RootLayout() {
     return null;
   }
 
-  return <RootLayoutNav />;
+  return (
+    <AuthProvider>
+      <RootLayoutNav />
+    </AuthProvider>
+  );
 }
 
 function RootLayoutNav() {
   const colorScheme = useColorScheme();
   const hasGlass = Platform.OS === 'ios' && isLiquidGlassSupported;
+  const auth = useAuth();
+
+  // While tokens are being read from SecureStore, show a blank splash
+  if (auth.status === 'loading') {
+    return (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: GSV.white }}>
+        <ActivityIndicator color={GSV.darkJungleGreen} size="large" />
+      </View>
+    );
+  }
 
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+      {/* Auth-based redirect */}
+      {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+      {auth.status === 'unauthenticated' && <Redirect href={'/login' as any} />}
+      {(auth.status === 'authenticated' || auth.status === 'anonymous') && <Redirect href="/(tabs)" />}
+
       <Stack
         screenOptions={{
           headerTransparent: hasGlass,
@@ -66,6 +87,7 @@ function RootLayoutNav() {
         }}
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="login" options={{ headerShown: false }} />
         <Stack.Screen name="modal" options={{ presentation: 'modal' }} />
         <Stack.Screen name="profile" options={{ presentation: 'modal', headerShown: false }} />
       </Stack>

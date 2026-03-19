@@ -236,10 +236,10 @@ const styles = StyleSheet.create({
     paddingVertical: 14, paddingHorizontal: 24, alignItems: 'center', justifyContent: 'center',
   },
   primaryButtonPressed: { backgroundColor: GSV.yellowDark },
-  scanButton: { marginTop: 'auto' },
+  scanButton: { marginTop: 'auto', marginHorizontal: 24 },
   primaryButtonText: { fontSize: 16, fontWeight: '600', color: GSV.black500 },
   cancelButton: {
-    paddingVertical: 10, paddingHorizontal: 24,
+    paddingVertical: 12, paddingHorizontal: 24,
     borderWidth: 1, borderColor: GSV.grey500, borderRadius: 4, marginTop: 8,
   },
   cancelButtonText: { fontSize: 14, color: GSV.darkJungleGreen, fontWeight: '600' },
